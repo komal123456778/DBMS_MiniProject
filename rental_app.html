@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Rental Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc;
+        }
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+        .input-field {
+            border: 1px solid #ccc;
+            padding: 8px 12px;
+            border-radius: 6px;
+            width: 100%;
+            transition: border-color 0.3s;
+        }
+        .input-field:focus {
+            border-color: #4f46e5;
+            outline: none;
+        }
+        .currency-symbol {
+            font-weight: 700;
+            margin-right: 2px;
+        }
+        .status-available { color: #10b981; font-weight: 600; }
+        .status-rented { color: #f59e0b; font-weight: 600; }
+        .status-maintenance { color: #ef4444; font-weight: 600; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">Vehicle Rental Management System (₹)</h1>
+
+        <!-- Vehicle Inventory Section -->
+        <div class="card">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Vehicle Inventory</h2>
+
+            <!-- Add Vehicle Form -->
+            <div class="p-4 bg-gray-50 rounded-lg mb-4">
+                <h3 class="font-medium mb-3 text-gray-600">Add New Vehicle</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <input type="text" id="make" placeholder="Make (e.g., Toyota)" class="input-field">
+                    <input type="text" id="model" placeholder="Model (e.g., Camry)" class="input-field">
+                    <input type="number" id="dailyRate" placeholder="Daily Rate (e.g., 2500)" class="input-field">
+                    <button onclick="addVehicle()" class="btn-primary col-span-2 md:col-span-1">Add Vehicle</button>
+                </div>
+            </div>
+
+            <!-- Vehicle List -->
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Make/Model</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Daily Rate (₹)</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vehicleList" class="bg-white divide-y divide-gray-200">
+                        <!-- Vehicle rows will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Booking Section -->
+        <div class="card">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Create New Booking</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <select id="selectVehicle" class="input-field col-span-1">
+                    <option value="">-- Select Vehicle --</option>
+                </select>
+                <input type="date" id="startDate" class="input-field col-span-1">
+                <input type="date" id="endDate" class="input-field col-span-1">
+                <input type="text" id="customerName" placeholder="Customer Name" class="input-field col-span-1">
+                <input type="email" id="customerEmail" placeholder="Email Address" class="input-field col-span-1">
+                <button onclick="createBooking()" class="btn-primary col-span-1">Book Now</button>
+            </div>
+        </div>
+        
+        <!-- Active Rentals & Returns Section -->
+        <div class="card">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Active Rentals & Returns</h2>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicle</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Start Date</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expected End</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="activeRentalsList" class="bg-white divide-y divide-gray-200">
+                        <!-- Rental rows will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Message/Alert Box -->
+        <div id="messageBox" class="fixed bottom-4 right-4 bg-green-500 text-white p-4 rounded-lg shadow-xl hidden"></div>
+        
+        <!-- Late Fee Calculation Display -->
+        <div id="lateFeeDisplay" class="card hidden">
+            <h3 class="text-lg font-semibold text-gray-700 mb-2">Rental Return Receipt</h3>
+            <div id="receiptDetails"></div>
+            <button onclick="closeReceipt()" class="btn-primary mt-4 bg-indigo-600 hover:bg-indigo-700">Close</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA STRUCTURE SIMULATION ---
+        let vehicles = [
+            { id: 1, make: 'Toyota', model: 'Camry', dailyRate: 2500.00, status: 'available' },
+            { id: 2, make: 'Honda', model: 'CRV', dailyRate: 3800.00, status: 'rented' },
+        ];
+        let bookings = [
+            { id: 101, vehicleId: 2, customer: 'Komal Mahajan', email: 'komal@gmail.com', startDate: '2025-11-01', endDate: '2025-11-05', dailyRate: 3800.00, status: 'active' }
+        ];
+        let nextVehicleId = 3;
+        let nextBookingId = 102;
+        const LATE_FEE_MULTIPLIER = 1.5;
+        const CURRENCY = '₹'; // Indian Rupee
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderVehicles();
+            renderActiveRentals();
+            // Set default dates to today and a week later
+            const today = new Date().toISOString().split('T')[0];
+            const nextWeek = new Date();
+            nextWeek.setDate(nextWeek.getDate() + 7);
+            document.getElementById('startDate').value = today;
+            document.getElementById('endDate').value = nextWeek.toISOString().split('T')[0];
+        });
+
+        function showMessage(message, isError = false) {
+            const box = document.getElementById('messageBox');
+            box.textContent = message;
+            box.className = 'fixed bottom-4 right-4 p-4 rounded-lg shadow-xl transition-opacity duration-300 ' + 
+                            (isError ? 'bg-red-500' : 'bg-green-500');
+            box.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.add('hidden');
+            }, 5000);
+        }
+
+        // --- RENDER FUNCTIONS ---
+
+        function getVehicleById(id) {
+            return vehicles.find(v => v.id === id);
+        }
+
+        function renderVehicles() {
+            const list = document.getElementById('vehicleList');
+            const select = document.getElementById('selectVehicle');
+            list.innerHTML = '';
+            select.innerHTML = '<option value="">-- Select Vehicle --</option>';
+
+            vehicles.forEach(vehicle => {
+                // Render List Row
+                const row = list.insertRow();
+                row.insertCell().textContent = `${vehicle.make} ${vehicle.model}`;
+                row.insertCell().innerHTML = `<span class="currency-symbol">${CURRENCY}</span>${vehicle.dailyRate.toFixed(2)}`;
+                row.insertCell().innerHTML = `<span class="status-${vehicle.status}">${vehicle.status.charAt(0).toUpperCase() + vehicle.status.slice(1)}</span>`;
+
+                const actionCell = row.insertCell();
+                if (vehicle.status === 'available') {
+                    const button = document.createElement('button');
+                    button.textContent = 'Book';
+                    button.className = 'text-indigo-600 hover:text-indigo-900 font-medium text-sm';
+                    button.onclick = () => {
+                        document.getElementById('selectVehicle').value = vehicle.id;
+                        document.getElementById('selectVehicle').scrollIntoView({ behavior: 'smooth' });
+                    };
+                    actionCell.appendChild(button);
+                } else {
+                    actionCell.textContent = '-';
+                }
+
+                // Populate Select Dropdown
+                if (vehicle.status === 'available') {
+                    const option = document.createElement('option');
+                    option.value = vehicle.id;
+                    option.textContent = `${vehicle.make} ${vehicle.model} (${CURRENCY}${vehicle.dailyRate.toFixed(2)}/day)`;
+                    select.appendChild(option);
+                }
+            });
+        }
+
+        function renderActiveRentals() {
+            const list = document.getElementById('activeRentalsList');
+            list.innerHTML = '';
+
+            bookings.filter(b => b.status === 'active').forEach(booking => {
+                const vehicle = getVehicleById(booking.vehicleId);
+                const row = list.insertRow();
+                
+                row.insertCell().textContent = vehicle ? `${vehicle.make} ${vehicle.model}` : 'N/A';
+                row.insertCell().textContent = booking.customer;
+                row.insertCell().textContent = booking.startDate;
+                row.insertCell().textContent = booking.endDate;
+                
+                const returnDateInput = document.createElement('input');
+                returnDateInput.type = 'date';
+                returnDateInput.className = 'input-field w-32 text-sm p-1';
+                returnDateInput.value = new Date().toISOString().split('T')[0];
+                row.insertCell().appendChild(returnDateInput);
+
+                const actionCell = row.insertCell();
+                const returnBtn = document.createElement('button');
+                returnBtn.textContent = 'Return Vehicle';
+                returnBtn.className = 'text-red-600 hover:text-red-900 font-medium text-sm ml-2';
+                returnBtn.onclick = () => returnVehicle(booking.id, returnDateInput.value);
+                actionCell.appendChild(returnBtn);
+            });
+        }
+
+        // --- INVENTORY LOGIC ---
+
+        function addVehicle() {
+            const make = document.getElementById('make').value.trim();
+            const model = document.getElementById('model').value.trim();
+            const dailyRate = parseFloat(document.getElementById('dailyRate').value);
+
+            if (!make || !model || isNaN(dailyRate) || dailyRate <= 0) {
+                showMessage("Please enter valid make, model, and a positive daily rate.", true);
+                return;
+            }
+
+            vehicles.push({
+                id: nextVehicleId++,
+                make: make,
+                model: model,
+                dailyRate: dailyRate,
+                status: 'available'
+            });
+
+            // Clear form
+            document.getElementById('make').value = '';
+            document.getElementById('model').value = '';
+            document.getElementById('dailyRate').value = '';
+
+            renderVehicles();
+            showMessage("Vehicle added successfully!");
+        }
+
+        // --- BOOKING LOGIC ---
+
+        function createBooking() {
+            const vehicleId = parseInt(document.getElementById('selectVehicle').value);
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const customerName = document.getElementById('customerName').value.trim();
+            const customerEmail = document.getElementById('customerEmail').value.trim();
+            
+            if (!vehicleId || !startDate || !endDate || !customerName || !customerEmail) {
+                showMessage("Please fill in all booking details.", true);
+                return;
+            }
+
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            if (start >= end) {
+                showMessage("End date must be after the start date.", true);
+                return;
+            }
+
+            const vehicle = getVehicleById(vehicleId);
+            if (!vehicle || vehicle.status !== 'available') {
+                showMessage("Selected vehicle is not available.", true);
+                return;
+            }
+
+            // Update vehicle status
+            vehicle.status = 'rented';
+
+            // Create new booking
+            bookings.push({
+                id: nextBookingId++,
+                vehicleId: vehicleId,
+                customer: customerName,
+                email: customerEmail,
+                startDate: startDate,
+                endDate: endDate,
+                dailyRate: vehicle.dailyRate,
+                status: 'active'
+            });
+
+            // Clear form
+            document.getElementById('selectVehicle').value = '';
+            document.getElementById('customerName').value = '';
+            document.getElementById('customerEmail').value = '';
+
+            renderVehicles();
+            renderActiveRentals();
+            showMessage(`Booking created for ${vehicle.make} ${vehicle.model} by ${customerName}.`);
+        }
+
+        function returnVehicle(bookingId, actualReturnDateStr) {
+            const booking = bookings.find(b => b.id === bookingId);
+            if (!booking) {
+                showMessage("Booking not found.", true);
+                return;
+            }
+            if (booking.status !== 'active') {
+                showMessage("This booking is already completed or cancelled.", true);
+                return;
+            }
+
+            const vehicle = getVehicleById(booking.vehicleId);
+
+            // --- Calculation Logic (Matches sp_CalculateRentalCharges SQL Procedure) ---
+            const expectedEndDate = new Date(booking.endDate);
+            const actualReturnDate = new Date(actualReturnDateStr);
+            const rentalStartDate = new Date(booking.startDate);
+            
+            // Calculate rental days (expected duration)
+            const rentalTime = expectedEndDate.getTime() - rentalStartDate.getTime();
+            const rentDays = Math.ceil(rentalTime / (1000 * 3600 * 24));
+
+            // Calculate Base Charge
+            const baseCharge = booking.dailyRate * rentDays;
+
+            // Calculate late days
+            let lateDays = 0;
+            if (actualReturnDate > expectedEndDate) {
+                const lateTime = actualReturnDate.getTime() - expectedEndDate.getTime();
+                // Use Math.round to account for date differences being slightly off due to timezones, ensuring whole days
+                lateDays = Math.round(lateTime / (1000 * 3600 * 24));
+            }
+            lateDays = Math.max(0, lateDays); // Ensure late days is not negative
+
+            // Calculate Late Fee
+            const lateFee = lateDays * booking.dailyRate * LATE_FEE_MULTIPLIER;
+
+            // Calculate Total Cost
+            const totalCost = baseCharge + lateFee;
+
+            // Update local state (Simulating the DB transaction)
+            booking.actualReturnDate = actualReturnDateStr;
+            booking.status = 'completed';
+            if (vehicle) {
+                vehicle.status = 'available'; // Simulating the DB Trigger (trg_AfterBookingUpdate)
+            }
+            
+            // Display Receipt
+            displayReceipt(vehicle, booking, lateDays, baseCharge, lateFee, totalCost);
+
+            // Re-render UI
+            renderVehicles();
+            renderActiveRentals();
+            showMessage(`Vehicle ${vehicle.make} ${vehicle.model} returned. Total cost calculated.`);
+        }
+
+        function displayReceipt(vehicle, booking, lateDays, baseCharge, lateFee, totalCost) {
+            const display = document.getElementById('receiptDetails');
+            display.innerHTML = `
+                <p><strong>Booking ID:</strong> ${booking.id}</p>
+                <p><strong>Vehicle:</strong> ${vehicle.make} ${vehicle.model}</p>
+                <p><strong>Customer:</strong> ${booking.customer}</p>
+                <hr class="my-3"/>
+                <p><strong>Expected End Date:</strong> ${booking.endDate}</p>
+                <p><strong>Actual Return Date:</strong> ${booking.actualReturnDate}</p>
+                <p><strong>Late Days:</strong> <span class="text-red-600">${lateDays}</span> days</p>
+                <hr class="my-3"/>
+                <p><strong>Daily Rate:</strong> <span class="currency-symbol">${CURRENCY}</span>${booking.dailyRate.toFixed(2)}</p>
+                <p><strong>Base Rental Charge:</strong> <span class="currency-symbol">${CURRENCY}</span>${baseCharge.toFixed(2)}</p>
+                <p><strong>Late Fee (${LATE_FEE_MULTIPLIER}x rate):</strong> <span class="currency-symbol">${CURRENCY}</span>${lateFee.toFixed(2)}</p>
+                <h4 class="text-xl font-bold mt-4">Total Cost: <span class="currency-symbol">${CURRENCY}</span>${totalCost.toFixed(2)}</h4>
+            `;
+            document.getElementById('lateFeeDisplay').classList.remove('hidden');
+        }
+
+        function closeReceipt() {
+            document.getElementById('lateFeeDisplay').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
+ 
